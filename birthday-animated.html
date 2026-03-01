@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Doğum Günün Kutlu Olsun</title>
+<style>
+  :root{
+    --overlay: rgba(0,0,0,0.45);
+    --text: #ffffff;
+    --accent-1: #ff6b6b;
+    --accent-2: #ffd166;
+    --accent-3: #6be4c6;
+    --cake-size: clamp(72px, 18vw, 160px);
+    --message-size: clamp(20px, 4.2vw, 44px);
+  }
+
+  html,body{height:100%;margin:0;}
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    min-height:100vh;
+    font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+    background-image: url("foto.jpg");
+    background-repeat:no-repeat;
+    background-position:center center;
+    background-size:cover;
+    position:relative;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  .overlay{
+    position:absolute; inset:0; background:var(--overlay); pointer-events:none; z-index:1;
+  }
+
+  /* Cake button */
+  .cake {
+    position:relative;
+    z-index:4;
+    border:0;
+    background:transparent;
+    color:var(--text);
+    font-size:var(--cake-size);
+    cursor:pointer;
+    padding:.25rem;
+    border-radius:.5rem;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    transition: transform .28s cubic-bezier(.2,.9,.3,1), filter .2s;
+    will-change: transform;
+  }
+  .cake:focus{ outline: 3px solid rgba(255,255,255,0.14); outline-offset:6px; }
+  .cake:hover{ transform: translateY(-6px) scale(1.06); filter:drop-shadow(0 10px 30px rgba(0,0,0,.35)); }
+
+  /* lively pulse when visible */
+  .cake.pulse {
+    animation: cakePulse 1.8s infinite;
+  }
+  @keyframes cakePulse {
+    0% { transform: translateY(0) scale(1); }
+    45% { transform: translateY(-8px) scale(1.08); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  /* Sparkles around cake (pseudo elements via JS) */
+  .sparkle {
+    position:absolute;
+    width:8px; height:8px;
+    border-radius:50%;
+    pointer-events:none;
+    z-index:3;
+    opacity:0;
+    transform: translate3d(0,0,0) scale(.6);
+    box-shadow: 0 0 8px rgba(255,255,255,.9);
+  }
+
+  /* Message */
+  .message{
+    margin-top:1rem;
+    color:var(--text);
+    font-size:var(--message-size);
+    text-align:center;
+    opacity:0;
+    transform: translateY(10px) scale(.97);
+    transition: opacity .45s ease, transform .45s cubic-bezier(.2,.9,.3,1);
+    z-index:4;
+    pointer-events:none;
+    max-width:92%;
+    background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.03));
+    padding: .5rem .9rem;
+    border-radius: .6rem;
+    backdrop-filter: blur(4px) saturate(1.1);
+  }
+
+  .message.show{
+    opacity:1;
+    transform: translateY(0) scale(1);
+    pointer-events:auto;
+    animation: messagePop 700ms cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes messagePop {
+    0% { transform: translateY(10px) scale(.92); opacity:0; }
+    60% { transform: translateY(-6px) scale(1.06); opacity:1; }
+    100% { transform: translateY(0) scale(1); opacity:1; }
+  }
+
+  /* shiny gradient text */
+  .message .g {
+    background: linear-gradient(90deg, #fff 15%, #ffd166 45%, #ff6b6b 75%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight:700;
+  }
+
+  /* confetti */
+  .confetti { position:absolute; inset:0; pointer-events:none; z-index:2; overflow:visible; }
+  .confetti-piece{
+    position:absolute;
+    width:10px; height:14px;
+    border-radius:2px;
+    opacity:0.95;
+    transform-origin:center;
+    will-change: transform, opacity;
+    animation-name: confettiFall, confettiSpin;
+    animation-timing-function: linear;
+    animation-iteration-count: 1;
+  }
+  @keyframes confettiFall {
+    0% { transform: translate3d(var(--sx,0), -10vh, 0) rotate(var(--r,0)); opacity:1; }
+    100% { transform: translate3d(calc(var(--sx,0) + var(--dx,0)), 110vh, 0) rotate(calc(var(--r,0) + 720deg)); opacity:0.92; }
+  }
+  @keyframes confettiSpin {
+    0% { rotate: 0deg; }
+    100% { rotate: 720deg; }
+  }
+
+  /* small screens */
+  @media (max-width:420px){
+    :root{ --cake-size: 88px; }
+    .overlay{ background: rgba(0,0,0,0.55); }
+  }
+
+  /* reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    .cake, .message, .confetti-piece, .sparkle { animation: none !important; transition: none !important; }
+    .confetti-piece, .sparkle { display:none !important; }
+  }
+
+  .sr-only{
+    position:absolute!important;height:1px;width:1px;overflow:hidden;clip:rect(1px,1px,1px,1px);white-space:nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" aria-hidden="true"></div>
+
+<button class="cake" id="cakeBtn" aria-expanded="false" aria-controls="msg" title="Mesajı göster">
+  <span aria-hidden="true">🎂</span>
+  <span class="sr-only">Doğum günü pastası, tıklayarak mesajı göster</span>
+</button>
+
+<div id="msg" class="message" role="status" aria-live="polite" tabindex="-1">
+  <span class="g">Doğum günün kutlu olsun Ecrin Ece</span> 🎉
+</div>
+
+<div id="confetti" class="confetti" aria-hidden="true"></div>
+
+<script>
+(function(){
+  const cake = document.getElementById('cakeBtn');
+  const msg = document.getElementById('msg');
+  const confettiRoot = document.getElementById('confetti');
+  const overlay = document.getElementById('overlay');
+
+  let shown = false;
+  let confettiTimeouts = [];
+
+  function toggle(show){
+    shown = (typeof show === 'boolean') ? show : !shown;
+    if(shown){
+      msg.classList.add('show');
+      cake.setAttribute('aria-expanded','true');
+      cake.classList.add('pulse');
+      msg.focus({preventScroll:true});
+      overlay.style.pointerEvents = 'auto';
+      generateConfetti(60);
+      createSparklers(12);
+      // auto-stop confetti after while
+      clearTimeouts();
+      confettiTimeouts.push(setTimeout(clearConfetti, 7000));
+    } else {
+      msg.classList.remove('show');
+      cake.setAttribute('aria-expanded','false');
+      cake.classList.remove('pulse');
+      cake.focus({preventScroll:true});
+      overlay.style.pointerEvents = 'none';
+      clearConfetti();
+      clearSparklers();
+      clearTimeouts();
+    }
+  }
+
+  cake.addEventListener('click', () => toggle(true));
+  overlay.addEventListener('click', () => toggle(false));
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && shown) toggle(false);
+  });
+
+  // keyboard-friendly (button native handles Enter/Space)
+  // Confetti generator
+  function rand(min, max){ return Math.random()*(max-min)+min; }
+
+  function generateConfetti(count = 40){
+    clearConfetti();
+    const colors = ['#ff5f6d','#ffc371','#ffd166','#8bd3dd','#c6a9ff','#ff9ad5','#7ce3ff','#ffd7f0'];
+    const vw = Math.max(document.documentElement.clientWidth || 0, window.innerWidth || 0);
+    for(let i=0;i<count;i++){
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      const sizeW = Math.round(rand(6, 14));
+      const sizeH = Math.round(rand(8, 18));
+      el.style.width = sizeW + 'px';
+      el.style.height = sizeH + 'px';
+      el.style.background = colors[Math.floor(Math.random()*colors.length)];
+      el.style.left = rand(5, 95) + 'vw';
+      el.style.top = rand(-20, -5) + 'vh';
+      const dx = Math.round(rand(-40, 40)) + 'px';
+      el.style.setProperty('--dx', dx);
+      el.style.setProperty('--sx', '0px');
+      el.style.setProperty('--r', rand(0,360) + 'deg');
+      const duration = rand(2.4, 4.6).toFixed(2) + 's';
+      const delay = rand(0, 0.5).toFixed(2) + 's';
+      el.style.animationDuration = duration + ', ' + duration;
+      el.style.animationDelay = delay + ', ' + delay;
+      el.style.opacity = (0.85 + Math.random()*0.15).toFixed(2);
+      confettiRoot.appendChild(el);
+      // cleanup after animation
+      el.addEventListener('animationend', () => { el.remove(); });
+    }
+  }
+
+  function clearConfetti(){
+    while(confettiRoot.firstChild) confettiRoot.removeChild(confettiRoot.firstChild);
+  }
+
+  // sparkles around cake
+  let sparkles = [];
+  function createSparklers(n = 8){
+    clearSparklers();
+    const rect = cake.getBoundingClientRect();
+    for(let i=0;i<n;i++){
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      s.style.background = (i%2)? 'radial-gradient(circle at 30% 30%, #fff, var(--accent))' : 'radial-gradient(circle at 30% 30%, #fff, #ffd166)';
+      s.style.left = (rect.left + rect.width/2 + rand(-rect.width*0.6, rect.width*0.6)) + 'px';
+      s.style.top = (rect.top + rect.height/2 + rand(-rect.height*0.6, rect.height*0.6)) + 'px';
+      s.style.opacity = 0;
+      s.style.width = rand(6,10) + 'px';
+      s.style.height = rand(6,10) + 'px';
+      s.style.transition = 'transform .9s cubic-bezier(.2,.8,.2,1), opacity .9s';
+      document.body.appendChild(s);
+      // animate outwards
+      requestAnimationFrame(()=> {
+        s.style.opacity = 1;
+        const tx = rand(-80,80);
+        const ty = rand(-120,-30);
+        s.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${rand(0.8,1.6)})`;
+      });
+      sparkles.push(s);
+      // remove after some time
+      confettiTimeouts.push(setTimeout(()=> { s.style.opacity = 0; setTimeout(()=> s.remove(), 400); }, 1200 + Math.random()*800));
+    }
+  }
+  function clearSparklers(){
+    sparkles.forEach(s => s.remove());
+    sparkles = [];
+  }
+
+  function clearTimeouts(){
+    confettiTimeouts.forEach(t => clearTimeout(t));
+    confettiTimeouts = [];
+  }
+
+  // Expose small API for debugging
+  window.birthday = { toggle, generateConfetti, clearConfetti };
+
+})();
+</script>
+
+</body>
+</html>
